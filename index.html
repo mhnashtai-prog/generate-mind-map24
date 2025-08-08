@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Synonym Mind Map Generator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #e9ecf0;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 900px;
+      margin: 40px auto;
+      background: #fff;
+      border-radius: 18px;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.08);
+      padding: 32px 22px 42px 22px;
+    }
+    h1 {
+      text-align: center;
+      color: #42416e;
+      margin-bottom: 18px;
+      font-size: 2.1rem;
+      letter-spacing: 1px;
+    }
+    .inputRow {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+    #wordInput {
+      padding: 11px 13px;
+      font-size: 1.1rem;
+      min-width: 180px;
+      border-radius: 7px;
+      border: 1px solid #b7c2d8;
+      outline: none;
+    }
+    #generateBtn {
+      background: #ffe08a;
+      color: #47473e;
+      font-weight: 600;
+      padding: 13px 30px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      box-shadow: 0 2px 7px rgba(0,0,0,0.04);
+      transition: background 0.2s;
+    }
+    #generateBtn:active {
+      background: #ffda53;
+    }
+    #mindMapArea {
+      position: relative;
+      width: 100%;
+      min-height: 560px;
+      margin: 0 auto;
+      margin-top: 15px;
+    }
+    .center-word {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      background: #f8e99d;
+      color: #39392b;
+      font-weight: bold;
+      border-radius: 30px;
+      box-shadow: 0 6px 20px #ece5b9;
+      font-size: 1.28rem;
+      padding: 18px 34px;
+      transform: translate(-50%,-50%);
+      text-align: center;
+      z-index: 2;
+    }
+    .synonym-node {
+      position: absolute;
+      width: 238px;
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 3px 20px rgba(64,106,197,0.06);
+      padding: 16px 16px 12px 16px;
+      text-align: center;
+      z-index: 1;
+      transition: box-shadow 0.18s;
+    }
+    .synonym-label {
+      display: inline-block;
+      font-weight: bold;
+      border-radius: 10px;
+      padding: 2px 10px 3px 10px;
+      margin-bottom: 8px;
+      font-size: 1.07rem;
+      cursor: pointer;
+      color: #fff;
+    }
+    .example {
+      font-size: .99rem;
+      margin-top: 7px;
+      color: #444b5b;
+      padding: 0 0 3px 0;
+      font-style: normal;
+      border-radius: 6px;
+      min-height: 32px;
+      line-height: 1.36em;
+      text-align: left;
+    }
+    svg {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+    @media (max-width: 700px) {
+      .container {padding: 8px 1vw;}
+      #mindMapArea { min-height: 460px; }
+      .synonym-node { width: 175px; font-size: .98em;}
+    }
+    @media (max-width: 500px) {
+      #mindMapArea { min-height: 410px;}
+      .center-word { font-size: 1.02rem; padding: 12px 9vw;}
+      .synonym-node { width: 92vw;}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Synonym Mind Map Generator</h1>
+    <div class="inputRow">
+      <input type="text" id="wordInput" placeholder="Enter a word" maxlength="32" />
+      <button id="generateBtn" style="background:#d8efd2;">GENERATE</button>
+    </div>
+    <div id="mindMapArea"></div>
+  </div>
+  <script>
+    const colorList = [
+      '#8bbbe6', '#aad491', '#fecb95', '#edd47c',
+      '#e89699', '#a8c2a7', '#a7bccc', '#cbbecc',
+      '#b7e6e1', '#f6dba7', '#9ea8ee', '#e89ca3'
+    ];
+
+    // More real-life, academic-focused explanations for demonstration
+    function academicExplanation(main, syn) {
+      let baseExamples = {
+        'scholarly': `"Scholarly" articles are peer-reviewed and published in academic journals, whereas "${main}" may sometimes refer to general topics.`,
+        'intellectual': `A discussion can be called "intellectual" when it involves deep thinking, unlike casual use of "${main}".`,
+        'educational': `A workshop described as "educational" aims to teach participants, while "${main}" could be broader in meaning.`,
+        'collegiate': `Campus traditions are often referred to as "collegiate", more specifically tied to college life than "${main}".`,
+        'pedagogical': `"Pedagogical" methods refer to teaching techniques, closely associated with how information is imparted, not just "${main}".`,
+        'erudite': `When a lecturer delivers an "erudite" speech, it's evident they possess great learning, exceeding the basic "${main}" level.`,
+        'scholastic': `"Scholastic" achievement awards recognize excellence in schoolwork, a formal subset of "${main}" success.`,
+        'university': `Student services at a "university" support academic growth specifically within tertiary institutions unlike general "${main}" settings.`,
+        'didactic': `Textbooks with a "didactic" approach guide the reader step by step, focusing more on instruction than just providing information like "${main}".`,
+        'theoretical': `A "theoretical" framework in research relies on concepts and models, sometimes lacking real-world data that might accompany a broader "${main}".`,
+        'formal': `"Formal" presentations adhere to strict academic protocols, while "${main}" could include both formal and informal situations.`,
+        'learned': `A "learned" individual has gained expertise or deep understanding on a subject, exemplifying the results of long-term "${main}".`
+      };
+      if (baseExamples[syn.toLowerCase()]) {
+        return baseExamples[syn.toLowerCase()];
+      }
+      // Default to a template for synonyms where no specific demo found
+      return `In academic contexts, "${syn}" may be applied to describe aspects of "${main}" in a more precise way.`;
+    }
+
+    document.getElementById('generateBtn').addEventListener('click', async () => {
+      const word = document.getElementById('wordInput').value.trim();
+      if (!word) {
+        alert('Please enter a word.');
+        return;
+      }
+      document.getElementById('mindMapArea').innerHTML = `
+        <div style="text-align:center; margin-top:160px; color:#aab;">
+          Generating mind map...
+        </div>
+      `;
+      let synonyms = await fetchSynonyms(word);
+      synonyms = synonyms.filter((w,i,a) => i === a.findIndex(({word:b}) => b.toLowerCase() === w.word.toLowerCase()));
+      if(synonyms.length === 0){
+        document.getElementById('mindMapArea').innerHTML =
+          `<div style="text-align:center; margin-top:140px; color:#a76;">
+             No synonyms found for "<b>${word}</b>".
+          </div>`;
+        return;
+      }
+      synonyms = synonyms.slice(0, 12);
+      drawMindMap(word, synonyms.map(s => s.word));
+    });
+
+    async function fetchSynonyms(word){
+      try {
+        const res = await fetch('https://api.datamuse.com/words?rel_syn=' + encodeURIComponent(word));
+        return await res.json();
+      } catch(e){
+        return [];
+      }
+    }
+
+    function drawMindMap(mainWord, synonyms){
+      const area = document.getElementById('mindMapArea');
+      area.innerHTML = '';
+      const w = area.offsetWidth, h = Math.max(540, area.offsetHeight);
+
+      // Central Node
+      const center = document.createElement('div');
+      center.className = 'center-word';
+      center.innerText = mainWord;
+      center.style.left = '50%';
+      center.style.top = '50%';
+      area.appendChild(center);
+
+      // Spread nodes more: double the radius
+      const radius = (Math.min(w, h)/2 - 120) * 2.0;
+      const cx = w/2, cy = h/2;
+      const num = synonyms.length;
+      const angleStep = 2 * Math.PI / num;
+      const nodes = [];
+      for(let i=0; i<num; ++i){
+        const theta = -Math.PI/2 + i*angleStep;
+        const x = cx + Math.cos(theta)*radius;
+        const y = cy + Math.sin(theta)*radius;
+        const node = document.createElement('div');
+        node.className = 'synonym-node';
+        node.style.left = (x-119) + 'px';
+        node.style.top = (y-49) + 'px';
+        // label
+        const label = document.createElement('span');
+        label.className = 'synonym-label';
+        label.style.background = colorList[i%colorList.length];
+        label.innerText = synonyms[i];
+        node.appendChild(label);
+        // Academic explanation
+        const ex = document.createElement('div');
+        ex.className = 'example';
+        ex.innerText = academicExplanation(mainWord, synonyms[i]);
+        node.appendChild(ex);
+        area.appendChild(node);
+        nodes.push({ x:x, y:y, el:node });
+      }
+      // Draw connecting lines via SVG
+      const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('width', area.offsetWidth);
+      svg.setAttribute('height', area.offsetHeight);
+      area.appendChild(svg);
+      for(const nd of nodes){
+        const x1 = cx, y1 = cy;
+        const x2 = nd.x, y2 = nd.y;
+        const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+        line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+        line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+        line.setAttribute('stroke', '#bbb');
+        line.setAttribute('stroke-width', '3');
+        svg.appendChild(line);
+      }
+    }
+  </script>
+</body>
+</html>
